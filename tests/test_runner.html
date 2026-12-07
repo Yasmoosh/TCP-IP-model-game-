@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>Simulation Test Runner</title>
+</head>
+<body style="background:#111; color:#0f0; font-family:monospace; padding:20px;">
+  <h2>רשת-שף: בדיקות סימולציה אוטומטיות (Verification Suite)</h2>
+  <pre id="output">מריץ בדיקות...</pre>
+
+  <script>
+    const outputEl = document.getElementById('output');
+    window.testLogs = [];
+
+    const origLog = console.log;
+    const origError = console.error;
+    console.log = (...args) => {
+      window.testLogs.push(args.join(' '));
+      origLog(...args);
+      outputEl.textContent = window.testLogs.join('\n');
+    };
+    console.error = (...args) => {
+      window.testLogs.push('ERROR: ' + args.join(' '));
+      origError(...args);
+      outputEl.textContent = window.testLogs.join('\n');
+    };
+  </script>
+  <script src="./standalone_test.js"></script>
+  <script>
+    setTimeout(async () => {
+      try {
+        await fetch('/report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          body: window.testLogs.join('\n')
+        });
+      } catch (e) {
+        console.error('Failed to report:', e);
+      }
+    }, 100);
+  </script>
+</body>
+</html>

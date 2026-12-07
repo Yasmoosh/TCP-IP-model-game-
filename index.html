@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>רשת-שף: TCP/IP במסעדה | Packet Bistro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;900&family=VT323&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+  <!-- Title Screen (First Screen on Load) -->
+  <div id="title-screen" class="title-screen-overlay">
+    <div class="title-ambient-glow"></div>
+    <div class="title-steam-layer" aria-hidden="true">
+      <span class="steam-wisp wisp-1"></span>
+      <span class="steam-wisp wisp-2"></span>
+      <span class="steam-wisp wisp-3"></span>
+    </div>
+    <div class="pixel-panel title-card">
+      <div class="title-emblem">🍲 🌐</div>
+      <h1 class="title-main">רשת-שף</h1>
+      <p class="title-subtitle">משחק הרפתקאות חינוכי המדמה תקשורת TCP/IP באמצעות עולם המסעדה</p>
+      <button id="btn-start-game" class="btn-pixel btn-primary btn-title-start">התחלה</button>
+    </div>
+  </div>
+
+  <!-- Multi-Step Onboarding Guide & Difficulty Selector Modal -->
+  <div id="onboarding-modal" class="pixel-modal-backdrop hidden">
+    <div class="pixel-panel onboarding-card">
+      <div class="panel-header">
+        <span class="gold-icon">🍽️</span>
+        <h2 id="onboard-title">מדריך היכרות: איך משחקים ברשת-שף</h2>
+        <span class="gold-icon">🌐</span>
+      </div>
+
+      <!-- Tab Navigation Indicators (3 Tabs: Concept, Keyboard, Difficulty) -->
+      <div class="onboard-tabs">
+        <span class="tab-indicator active" data-tab="1">1. הרעיון</span>
+        <span class="tab-indicator" data-tab="2">2. מקלדת</span>
+        <span class="tab-indicator" data-tab="3">3. בחירת רמה</span>
+      </div>
+
+      <!-- Slide Content Area -->
+      <div class="onboard-body">
+        <div id="onboard-slide-content" class="slide-content">
+          <!-- Dynamically populated by JS -->
+        </div>
+
+        <!-- Difficulty Selection Buttons (Only visible on Slide 3) -->
+        <div id="difficulty-selection-box" class="difficulty-box hidden" style="display: none;">
+          <h3>בחרו את רמת המשחק להתחלה:</h3>
+          <div class="difficulty-options">
+            <button id="btn-diff-easy" class="btn-pixel btn-diff btn-easy">
+              <span class="diff-icon">🟢</span>
+              <span class="diff-title">משחק קל</span>
+            </button>
+            <button id="btn-diff-hard" class="btn-pixel btn-diff btn-hard">
+              <span class="diff-icon">🔴</span>
+              <span class="diff-title">משחק קשה</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Navigation Buttons -->
+      <div class="onboard-footer">
+        <div class="nav-buttons-group">
+          <button id="btn-onboard-prev" class="btn-pixel btn-secondary" style="visibility: hidden;">▶ הקודם</button>
+          <button id="btn-onboard-next" class="btn-pixel btn-primary">הבא ◀</button>
+        </div>
+        <span id="onboard-page-counter" class="page-counter">עמוד 1 מתוך 3</span>
+        <button id="btn-onboard-skip" class="btn-pixel btn-secondary">דלג לבחירת רמה ⏭️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Viewport (Full Screen 100vw x 100vh) -->
+  <div id="game-container">
+    <!-- Top Navigation HUD Bar (Fixed, Single Line, No Wrapping) -->
+    <header id="top-hud" class="pixel-panel hud-bar">
+      <div class="hud-section right-section">
+        <div class="restaurant-logo">
+          <span class="logo-icon">🍲</span>
+          <span class="logo-title">רשת-שף</span>
+        </div>
+        <div class="shift-badge" id="shift-title-badge">שלב 1 מתוך 3</div>
+      </div>
+
+      <div class="hud-section left-section">
+        <button id="btn-toggle-display-mode" class="btn-pixel btn-hud btn-mode-toggle"
+          title="החלפה בין עולם המסעדה למונחי רשת (ניתן גם במקש CTRL)">
+          <span class="btn-icon">🌐</span>
+          <span id="display-mode-text">[CTRL] עולם המסעדה</span>
+        </button>
+        <button id="btn-dictionary" class="btn-pixel btn-hud" title="מילון 5 השכבות">
+          <span class="btn-icon">📖</span>
+          <span>מילון</span>
+        </button>
+        <button id="btn-audio" class="btn-pixel btn-hud" title="הפעל/השתק צלילים">
+          <span id="audio-icon" class="btn-icon">🔊</span>
+          <span id="audio-text">צליל</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Prominent Stage Instructions Banner (Full-Width, Between HUD and Restaurant) -->
+    <section id="stage-banner-bar" class="stage-banner-bar">
+      <div class="stage-banner-card">
+        <div class="banner-row">
+          <span class="banner-tag">🎯 מטרת השלב:</span>
+          <span id="hud-goal-text" class="banner-val">הובילו את ההזמנה משולחן 4 (מיה) אל שף המטבח</span>
+        </div>
+        <div class="banner-row">
+          <span class="banner-tag">🌐 מה זה מדמה:</span>
+          <span id="hud-concept-text" class="banner-val">אובדן חבילה (Packet Loss) והתאוששות בעזרת פרוטוקול TCP</span>
+        </div>
+        <div class="banner-row highlight-action">
+          <span class="banner-tag">🕹️ מה לעשות עכשיו:</span>
+          <span id="hud-action-text" class="banner-val">השתמשו בחצים או מקשי WASD להזזת דני אל שולחן 4 לקבלת
+            ההזמנה</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Canvas Stage (Full Width Diorama) -->
+    <main id="stage-wrapper">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Keyboard Controls Helper Badge -->
+      <div class="controls-helper-pill">
+        <span>⌨️ תנועה: חצים / CTRL | WASD: החלפת עולם תצוגה</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- Guided Tour Overlay with Felix (Starts immediately after first difficulty selection) -->
+  <div id="felix-tour-overlay" class="felix-tour-overlay hidden" role="dialog" aria-modal="true"
+    aria-labelledby="felix-tour-speaker">
+    <div class="felix-tour-stage">
+      <!-- Right side in RTL: Large Pixel-Art Felix Portrait inside symmetric 1:1 circle -->
+      <div id="felix-portrait-wrap" class="felix-portrait-wrap">
+        <canvas id="felix-tour-canvas" width="224" height="224"></canvas>
+      </div>
+
+      <!-- Left side in RTL: Wide Dialogue Box with Unified Controls -->
+      <div id="felix-dialogue-card" class="pixel-panel felix-dialogue-card">
+        <div class="felix-speaker-plate">
+          <span class="felix-speaker-icon">🐱</span>
+          <span id="felix-tour-speaker" class="felix-speaker-name">פליקס – אחראי המשמרת</span>
+          <span id="felix-tour-station-title" class="felix-station-title">ברוכים הבאים למסעדה</span>
+        </div>
+
+        <div id="felix-tour-audio-alert" class="felix-audio-alert hidden">
+          <span id="felix-tour-audio-alert-text">הדפדפן חסם הפעלה אוטומטית של הקריינות.</span>
+          <button id="btn-tour-audio-retry" type="button" class="btn-pixel btn-secondary btn-tour-retry">🔊 הפעל
+            קריינות</button>
+        </div>
+
+        <div id="felix-tour-text" class="felix-dialogue-text"></div>
+
+        <div class="felix-dialogue-footer">
+          <div class="felix-nav-bar">
+            <button id="btn-tour-prev" type="button" class="btn-pixel btn-secondary btn-tour-nav" disabled>▶
+              הקודם</button>
+            <span id="felix-tour-counter" class="felix-tour-counter">תחנה 1 מתוך 13</span>
+            <button id="btn-tour-next" type="button" class="btn-pixel btn-primary btn-tour-nav">הבא ◀</button>
+          </div>
+          <div class="felix-utility-bar">
+            <div class="felix-audio-toggles">
+              <button id="btn-tour-mute" type="button" class="btn-pixel btn-secondary btn-tour-mute"
+                aria-pressed="false" title="השתקה או הפעלה של קריינות פליקס">
+                <span id="tour-mute-icon">🔊</span>
+                <span id="tour-mute-label">קריינות פעילה</span>
+              </button>
+              <button id="btn-tour-game-audio" type="button" class="btn-pixel btn-secondary btn-tour-mute"
+                aria-pressed="false" title="השתקה או הפעלה של צלילי המשחק">
+                <span id="tour-game-audio-icon">🔊</span>
+                <span id="tour-game-audio-label">צלילי משחק</span>
+              </button>
+            </div>
+            <span class="felix-key-hint">מקשי ניווט: חץ ימינה הבא | חץ שמאלה הקודם</span>
+            <button id="btn-skip-tour" type="button" class="btn-pixel btn-secondary btn-skip-tour">דלג על הסיור</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightweight Collapsible Packet X-Ray Drawer Modal -->
+  <div id="xray-modal" class="pixel-modal-backdrop hidden">
+    <div class="pixel-panel xray-modal-card">
+      <div class="panel-header">
+        <span class="gold-icon">🔍</span>
+        <h3>פרטי החבילה בזמן אמת (כמיסה מקוננת)</h3>
+        <button id="btn-close-xray" class="btn-close-pixel">✕</button>
+      </div>
+
+      <div id="xray-layers-container" class="xray-layers">
+        <!-- Layer 5: Application -->
+        <div class="xray-layer-card layer-app" data-layer="5">
+          <div class="layer-tab">
+            <span class="layer-num">5</span>
+            <span class="layer-name">שכבת היישום (Application)</span>
+          </div>
+          <div class="layer-content">
+            <div class="content-row">
+              <span class="field-label">מידע גולמי (Payload):</span>
+              <span id="xray-payload" class="field-val">"סלט קיסר + המבורגר מדיום"</span>
+            </div>
+            <div class="layer-analogy">ההזמנה המקורית שהסועדת בחרה בשפה טבעית</div>
+          </div>
+        </div>
+
+        <!-- Layer 4: Transport -->
+        <div class="xray-layer-card layer-transport" data-layer="4">
+          <div class="layer-tab">
+            <span class="layer-num">4</span>
+            <span class="layer-name">שכבת התעבורה (Transport)</span>
+            <span id="xray-proto-badge" class="badge-proto proto-tcp">TCP</span>
+          </div>
+          <div class="layer-content">
+            <div class="content-row">
+              <span class="field-label">סגמנט (Segment):</span>
+              <span id="xray-segment" class="field-val">מנה 1/2 [Seq: 1]</span>
+            </div>
+            <div class="content-row">
+              <span class="field-label">בקרת אישור:</span>
+              <span id="xray-ack-status" class="field-val">ACK חובה (הגנה מאובדן)</span>
+            </div>
+            <div class="layer-analogy">חלוקת מנות, מניעת אובדן ושידור חוזר ב-Timeout</div>
+          </div>
+        </div>
+
+        <!-- Layer 3: Network -->
+        <div class="xray-layer-card layer-network" data-layer="3">
+          <div class="layer-tab">
+            <span class="layer-num">3</span>
+            <span class="layer-name">שכבת הרשת (Network)</span>
+          </div>
+          <div class="layer-content">
+            <div class="content-row">
+              <span class="field-label">כתובת IP מקור:</span>
+              <span id="xray-src-ip" class="field-val ltr-code">192.168.1.10 (שולחן 1)</span>
+            </div>
+            <div class="content-row">
+              <span class="field-label">כתובת IP יעד:</span>
+              <span class="field-val ltr-code">10.0.0.1 (המטבח/שרת)</span>
+            </div>
+            <div class="layer-analogy">כתובת לוגית קבועה מקצה לקצה שאינה משתנה לעולם!</div>
+          </div>
+        </div>
+
+        <!-- Layer 2: Data Link -->
+        <div class="xray-layer-card layer-datalink" data-layer="2">
+          <div class="layer-tab">
+            <span class="layer-num">2</span>
+            <span class="layer-name">שכבת קישור הנתונים (Data Link)</span>
+          </div>
+          <div class="layer-content">
+            <div class="content-row">
+              <span class="field-label">מלצר נוכחי (MAC):</span>
+              <span id="xray-src-mac" class="field-val ltr-code">AA:11 (דני)</span>
+            </div>
+            <div class="content-row">
+              <span class="field-label">יעד מקומי:</span>
+              <span id="xray-dst-mac" class="field-val ltr-code">נתב 1 (R1)</span>
+            </div>
+            <div class="content-row">
+              <span class="field-label">תקינות ההזמנה (CRC):</span>
+              <span id="xray-crc-status" class="field-val status-ok">תקין ✓</span>
+            </div>
+            <div class="layer-analogy">כתובת MAC מתחלפת בכל שער נתב (Hop-by-Hop)!</div>
+          </div>
+        </div>
+
+        <!-- Layer 1: Physical -->
+        <div class="xray-layer-card layer-physical" data-layer="1">
+          <div class="layer-tab">
+            <span class="layer-num">1</span>
+            <span class="layer-name">השכבה הפיזית (Physical)</span>
+          </div>
+          <div class="layer-content">
+            <div class="content-row">
+              <span class="field-label">תווך שידור:</span>
+              <span class="field-val">רצפת אבן / מסוע סושי וכבלים</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="xray-modal-footer">
+        <button id="btn-xray-done" class="btn-pixel btn-primary">סגור והמשך במשחק ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Double Feedback Modal (Restaurant vs Networking) -->
+  <div id="feedback-modal" class="pixel-modal-backdrop hidden">
+    <div class="pixel-panel feedback-card">
+      <div class="feedback-header">
+        <span id="feedback-header-icon" class="feedback-icon">⚠️</span>
+        <h3 id="feedback-title">אירוע ברשת: אובדן חבילה ושידור חוזר</h3>
+      </div>
+      <div class="feedback-body">
+        <!-- Part 1: Restaurant -->
+        <div class="feedback-section restaurant-feedback">
+          <div class="section-title">
+            <span class="sec-icon">🍽️</span>
+            <h4>מה קרה במסעדה?</h4>
+          </div>
+          <p id="feedback-restaurant-text">
+            איש המגבעת האפל חטף את המגש באולם המרכזי! ההזמנה לא הגיעה למטבח.
+          </p>
+        </div>
+
+        <!-- Part 2: Networking -->
+        <div class="feedback-section networking-feedback">
+          <div class="section-title">
+            <span class="sec-icon">🌐</span>
+            <h4>ומה זה אומר בעולם הרשתות (TCP/IP)?</h4>
+          </div>
+          <p id="feedback-networking-text">
+            אירע <strong>Packet Loss</strong> (אובדן חבילה) בערוץ התקשורת. בזכות פרוטוקול <strong>TCP</strong>, זוהה
+            חוסר בקבלת אישור ACK והמערכת מבצעת שידור חוזר!
+          </p>
+        </div>
+      </div>
+      <div class="feedback-footer">
+        <button id="btn-close-feedback" class="btn-pixel btn-primary">הבנתי, המשך במשחק ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5-Layer Dictionary Modal -->
+  <div id="dictionary-modal" class="pixel-modal-backdrop hidden">
+    <div class="pixel-panel dictionary-card">
+      <div class="panel-header">
+        <span class="gold-icon">📖</span>
+        <h3>מילון 5 השכבות של TCP/IP במסעדה</h3>
+        <button id="btn-close-dict" class="btn-close-pixel">✕</button>
+      </div>
+      <div class="dict-table-wrapper">
+        <table class="dict-table">
+          <thead>
+            <tr>
+              <th>שכבה במודל</th>
+              <th>האנלוגיה במסעדה</th>
+              <th>תפקיד טכני ברשת</th>
+              <th>מושגי מפתח</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-layer layer-5">5. יישום (Application)</td>
+              <td>הסועדת מיה בשולחן 4 + תפריט המנות</td>
+              <td>יצירת המידע הגולמי (Payload)</td>
+              <td>Payload, HTTP, DNS</td>
+            </tr>
+            <tr>
+              <td class="col-layer layer-4">4. תעבורה (Transport)</td>
+              <td>פליקס אחראי המשמרת המפקח על הגעה</td>
+              <td>אמינות (TCP), חלוקה לסגמנטים ואישורי ACK</td>
+              <td>Segments, TCP vs UDP, Timeout</td>
+            </tr>
+            <tr>
+              <td class="col-layer layer-3">3. רשת (Network)</td>
+              <td>שירה המארחת בדלפק הניתוב</td>
+              <td>הצמדת כתובת IP לוגית קבועה מקצה לקצה</td>
+              <td>IP Address, Routers, Subnet</td>
+            </tr>
+            <tr>
+              <td class="col-layer layer-2">2. קישור נתונים (Data Link)</td>
+              <td>המלצרים דני, נועה ועומר ופתק ההזמנה</td>
+              <td>העברה פיזית מקומית (Hop-by-Hop) ובדיקת CRC</td>
+              <td>MAC Address, Frame, CRC</td>
+            </tr>
+            <tr>
+              <td class="col-layer layer-1">1. פיזית (Physical)</td>
+              <td>הרצפה, המסוע וכבלי התקשורת</td>
+              <td>תשתית פיזית המעבירה אותות וביטים (0 ו-1)</td>
+              <td>Bits, Cables, Conveyor</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dict-footer">
+        <button id="btn-dict-ok" class="btn-pixel btn-primary">סגור מילון</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Debrief / Stage Completed Modal -->
+  <div id="debrief-modal" class="pixel-modal-backdrop hidden">
+    <div class="pixel-panel debrief-card">
+      <div class="panel-header">
+        <span class="gold-icon">🏆</span>
+        <h2 id="debrief-title">השלב הושלם בהצלחה!</h2>
+        <span class="gold-icon">⭐</span>
+      </div>
+      <div class="debrief-body">
+        <p id="debrief-summary-text" class="debrief-text">
+          כל הכבוד! הצלחתם להתגבר על תקלת הרשת ולהוביל את ההזמנה בהצלחה.
+        </p>
+        <div class="debrief-takeaways">
+          <h4 id="debrief-takeaways-title">💡 מה למדנו בשלב זה?</h4>
+          <ul id="debrief-bullets"></ul>
+        </div>
+        <div class="debrief-actions">
+          <button id="btn-next-stage" class="btn-pixel btn-primary">עבור לשלב הבא ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clickable Entity Inspection Modal -->
+  <div id="entity-info-modal" class="pixel-modal-backdrop hidden">
+    <div class="pixel-panel entity-info-card">
+      <div class="panel-header">
+        <span id="entity-icon" class="gold-icon">🔍</span>
+        <h3 id="entity-title">פרטי רכיב</h3>
+        <button id="btn-close-entity" class="btn-close-pixel">✕</button>
+      </div>
+      <div class="entity-info-body">
+        <div class="entity-badge-row">
+          <span id="entity-category" class="entity-category-badge">שכבת היישום (Layer 5)</span>
+          <span id="entity-address" class="entity-address-badge ltr-code">192.168.1.10</span>
+        </div>
+        <div class="entity-section restaurant-section">
+          <div class="sec-title">
+            <span class="sec-icon">🍽️</span>
+            <h4>בעולם המסעדה:</h4>
+          </div>
+          <p id="entity-restaurant-desc">הסועדת מיה בשולחן 4 בוחרת מנה ומייצרת את ההזמנה המקורית.</p>
+        </div>
+        <div class="entity-section networking-section">
+          <div class="sec-title">
+            <span class="sec-icon">🌐</span>
+            <h4>ברשת TCP/IP:</h4>
+          </div>
+          <p id="entity-networking-desc">מדמה את תחנת הקצה (Client Host) המייצרת את נתוני היישום הגולמיים (Application
+            Payload).</p>
+        </div>
+      </div>
+      <div class="entity-info-footer">
+        <button id="btn-entity-tour-next" class="btn-pixel btn-primary hidden">המשך לשלב הבא בסיור ◀</button>
+        <button id="btn-entity-close" class="btn-pixel btn-secondary">סגור וחזור למסעדה ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Standalone Bundled Script -->
+  <script src="./app.js"></script>
+</body>
+
+</html>

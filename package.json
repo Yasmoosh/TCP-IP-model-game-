@@ -1,0 +1,23 @@
+{
+  "name": "network-chef-tcp-ip",
+  "version": "1.0.0",
+  "description": "2D Pixel-Art Lofi Educational Game Teaching 5-Layer TCP/IP in Hebrew",
+  "main": "src/main.js",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/simulation_test.js",
+    "build": "node scripts/bundle.js",
+    "start": "npx serve ."
+  },
+  "keywords": [
+    "tcp-ip",
+    "educational-game",
+    "pixel-art",
+    "lofi",
+    "networking",
+    "hebrew",
+    "simulation"
+  ],
+  "author": "Antigravity Team",
+  "license": "MIT"
+}
